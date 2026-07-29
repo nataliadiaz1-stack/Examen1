@@ -1,26 +1,7 @@
 ﻿using System;
+
 namespace UnicaesGestionAcademica
 {
-    public struct Estudiante
-    {
-        public bool activo;
-        public string carnet;
-        public string nombre;
-        public int edad;
-        public char genero;
-        public string facultad;
-        public string carrera;
-
-        public int numMaterias;
-        public string[] materias;
-        public float[,] notas;
-        public int[,] asistencias;
-
-        public float promedioGeneral;
-        public float porcentajeAsistencia;
-        public bool aprobadoFinal;
-    }
-
     class Program
     {
         const int MAX_ESTUDIANTES = 500;
@@ -28,720 +9,314 @@ namespace UnicaesGestionAcademica
         const int MAX_MATERIAS = 4;
         const int EVALUACIONES = 3;
 
+        static bool[] activo = new bool[MAX_ESTUDIANTES];
+        static string[] carnet = new string[MAX_ESTUDIANTES];
+        static string[] nombre = new string[MAX_ESTUDIANTES];
+        static int[] edad = new int[MAX_ESTUDIANTES];
+        static char[] genero = new char[MAX_ESTUDIANTES];
+        static string[] facultad = new string[MAX_ESTUDIANTES];
+        static string[] carrera = new string[MAX_ESTUDIANTES];
+        static int[] numMaterias = new int[MAX_ESTUDIANTES];
+        static string[,] materias = new string[MAX_ESTUDIANTES, MAX_MATERIAS];
+        static float[,,] notas = new float[MAX_ESTUDIANTES, MAX_MATERIAS, EVALUACIONES];
+        static int[,,] asistencias = new int[MAX_ESTUDIANTES, MAX_MATERIAS, EVALUACIONES];
+        static float[] promedioGeneral = new float[MAX_ESTUDIANTES];
+        static float[] porcentajeAsistencia = new float[MAX_ESTUDIANTES];
+        static bool[] aprobadoFinal = new bool[MAX_ESTUDIANTES];
+        static int total = 0;
+
         static void Main(string[] args)
         {
-            Estudiante[] lista = new Estudiante[MAX_ESTUDIANTES];
-            int totalEstudiantes = 0;
-
-            InicializarBaseDatos(ref lista);
-            CargarDatosPrueba(ref lista, ref totalEstudiantes);
-
-            int opcion = 0;
+            CargarDatosPrueba();
+            int op;
             do
             {
                 Console.Clear();
+                Console.WriteLine("   SISTEMA DE GESTION ACADEMICA UNICAES");
                 Console.WriteLine("==================================================");
-                Console.WriteLine("   SISTEMA DE GESTION ACADEMICA INTEGRIDOR - UNICAES");
+                Console.WriteLine("1. Registrar nuevo estudiante\n2. Buscar estudiante por Carnet\n3. Modificar notas y asistencias" +
+                    "\n4. Eliminar estudiante \n5. Generar Reportes Estadisticos\n6. Mostrar todos los estudiantes\n7. Salir");
                 Console.WriteLine("==================================================");
-                Console.WriteLine("1. Registrar nuevo estudiante");
-                Console.WriteLine("2. Buscar estudiante por Carnet");
-                Console.WriteLine("3. Modificar notas y asistencias");
-                Console.WriteLine("4. Eliminar estudiante (CRUD)");
-                Console.WriteLine("5. Generar Reportes Estadisticos Completos");
-                Console.WriteLine("6. Mostrar todos los estudiantes registrados");
-                Console.WriteLine("7. Salir");
-                Console.WriteLine("==================================================");
+                op = LeerInt("Seleccione el indice de una opcion: ", 1, 7);
 
-                opcion = LeerInt("Seleccione una opcion: ", 1, 7);
-
-                switch (opcion)
+                switch (op)
                 {
                     case 1:
-                        Console.Clear();
-                        RegistrarEstudiante(ref lista, ref totalEstudiantes);
-                        Pausar();
+                        Console.Clear(); RegistrarEstudiante(); Pausar();
                         break;
                     case 2:
                         Console.Clear();
-                        string c = LeerCadena("Ingrese Carnet a buscar: ");
-                        int idx = BuscarPorCarnet(lista, totalEstudiantes, c);
-                        if (idx != -1) MostrarEstudiante(lista[idx]);
-                        else Console.WriteLine("Estudiante no encontrado.");
+                        int idx = BuscarPorCarnet(LeerCarnet("Ingrese Carnet a buscar: "));
+                        if (idx != -1) MostrarEstudiante(idx); else Console.WriteLine("Error: Estudiante no encontrado en el sistema.");
                         Pausar();
                         break;
                     case 3:
-                        Console.Clear();
-                        ModificarEstudiante(ref lista, totalEstudiantes);
-                        Pausar();
+                        Console.Clear(); ModificarEstudiante(); Pausar();
                         break;
                     case 4:
-                        Console.Clear();
-                        EliminarEstudiante(ref lista, ref totalEstudiantes);
-                        Pausar();
+                        Console.Clear(); EliminarEstudiante(); Pausar();
                         break;
                     case 5:
-                        Console.Clear();
-                        GenerarReportes(lista, totalEstudiantes);
-                        Pausar();
+                        Console.Clear(); GenerarReportes(); Pausar();
                         break;
                     case 6:
-                        Console.Clear();
-                        MostrarTodosEstudiantes(lista, totalEstudiantes);
-                        Pausar();
-                        break;
-                    case 7:
-                        Console.Clear();
-                        Console.WriteLine("Saliendo del sistema...");
+                        Console.Clear(); MostrarTodosEstudiantes(); Pausar();
                         break;
                 }
-            } while (opcion != 7);
+            } while (op != 7);
         }
 
-        static string LeerCadena(string mensaje)
+        static string LeerCarnet(string msj)
         {
-            string entrada;
+            string e; bool inv;
             do
             {
-                Console.Write(mensaje);
-                entrada = Console.ReadLine()!;
-                if (string.IsNullOrWhiteSpace(entrada))
-                {
-                    Console.WriteLine("Error: El campo no puede estar vacio.");
-                }
-            } while (string.IsNullOrWhiteSpace(entrada));
-            return entrada.Trim().ToUpper();
+                inv = false; Console.Write(msj); e = Console.ReadLine()!;
+                if (string.IsNullOrWhiteSpace(e)) { Console.WriteLine("Error: No puede estar vacio."); inv = true; continue; }
+                foreach (char c in e) if (!char.IsLetterOrDigit(c)) { inv = true; break; }
+                if (inv) Console.WriteLine("Error: Solo letras y numeros.");
+            } while (inv);
+            return e.Trim().ToUpper();
         }
 
-        static string LeerNombre(string mensaje)
+        static string LeerAlfanumerico(string msj)
         {
-            string entrada;
-            bool invalido;
+            string e; bool inv;
             do
             {
-                invalido = false;
-                Console.Write(mensaje);
-                entrada = Console.ReadLine()!;
-
-                if (string.IsNullOrWhiteSpace(entrada))
-                {
-                    Console.WriteLine("Error: El campo no puede estar vacio.");
-                    invalido = true;
-                }
-                else
-                {
-                    for (int i = 0; i < entrada.Length; i++)
-                    {
-                        char c = entrada[i];
-                        if (!char.IsLetter(c) && c != ' ')
-                        {
-                            invalido = true;
-                            break;
-                        }
-                    }
-
-                    if (invalido)
-                    {
-                        Console.WriteLine("Error: El nombre solo puede contener letras y espacios.");
-                    }
-                }
-            } while (invalido);
-            return entrada.Trim().ToUpper();
+                inv = false; Console.Write(msj); e = Console.ReadLine()!;
+                if (string.IsNullOrWhiteSpace(e)) { Console.WriteLine("Error: No puede estar vacio."); inv = true; continue; }
+                foreach (char c in e) if (!char.IsLetterOrDigit(c) && c != ' ') { inv = true; break; }
+                if (inv) Console.WriteLine("Error: Ha ingresado un caracter no valido.");
+            } while (inv);
+            return e.Trim().ToUpper();
         }
 
-        static int LeerInt(string mensaje, int min, int max)
+        static string LeerNombre(string msj)
         {
-            int valor;
-            bool exito;
+            string e; bool inv;
             do
             {
-                Console.Write(mensaje);
-                exito = int.TryParse(Console.ReadLine(), out valor);
-                if (!exito || valor < min || valor > max)
+                inv = false; Console.Write(msj); e = Console.ReadLine()!;
+                if (string.IsNullOrWhiteSpace(e)) { Console.WriteLine("Error: No puede estar vacio."); inv = true; continue; }
+                foreach (char c in e) if (!char.IsLetter(c) && c != ' ') { inv = true; break; }
+                if (inv) Console.WriteLine("Error: Solo letras y espacios.");
+            } while (inv);
+            return e.Trim().ToUpper();
+        }
+
+        static int LeerInt(string msj, int min, int max)
+        {
+            int v; while (true) { Console.Write(msj); if (int.TryParse(Console.ReadLine(), out v) && v >= min && v <= max) 
+                    return v; Console.WriteLine($"Error: Rango {min} - {max}."); }
+        }
+
+        static float LeerFloat(string msj, float min, float max)
+        {
+            float v;
+            while (true)
+            {
+                Console.Write(msj); string e = Console.ReadLine()!;
+                if (float.TryParse(e, out v) && v >= min && v <= max)
                 {
-                    Console.WriteLine($"Error: Ingrese un numero valido entre {min} y {max}.");
+                    int iDec = Math.Max(e.IndexOf('.'), e.IndexOf(','));
+                    if (iDec != -1 && (e.Length - iDec - 1) > 3) Console.WriteLine("Error: Maximo 3 decimales."); else return v;
                 }
-            } while (!exito || valor < min || valor > max);
-            return valor;
-        }
-
-        static float LeerFloat(string mensaje, float min, float max)
-        {
-            float valor;
-            bool exito;
-            do
-            {
-                Console.Write(mensaje);
-                exito = float.TryParse(Console.ReadLine(), out valor);
-                if (!exito || valor < min || valor > max)
-                {
-                    Console.WriteLine($"Error: Ingrese una nota valida entre {min:F1} y {max:F1}.");
-                }
-            } while (!exito || valor < min || valor > max);
-            return valor;
-        }
-
-        static void Pausar()
-        {
-            Console.WriteLine("\nPresione cualquier tecla para continuar...");
-            Console.ReadKey();
-        }
-
-        static void InicializarBaseDatos(ref Estudiante[] lista)
-        {
-            for (int i = 0; i < MAX_ESTUDIANTES; i++)
-            {
-                lista[i].activo = false;
-                lista[i].materias = new string[MAX_MATERIAS];
-                lista[i].notas = new float[MAX_MATERIAS, EVALUACIONES];
-                lista[i].asistencias = new int[MAX_MATERIAS, EVALUACIONES];
+                else Console.WriteLine($"Error: Rango {min:F1} - {max:F1}.");
             }
         }
 
-        static void CalcularMetricasEstudiante(ref Estudiante e)
+        static void Pausar() { Console.WriteLine("\nPresione cualquier tecla para continuar..."); Console.ReadKey(); }
+
+        static void CalcularMetricasEstudiante(int i)
         {
-            float sumaNotasGeneral = 0;
-            int totalNotas = e.numMaterias * EVALUACIONES;
-            int sumaAsistencias = 0;
-
-            for (int m = 0; m < e.numMaterias; m++)
-            {
-                for (int p = 0; p < EVALUACIONES; p++)
-                {
-                    sumaNotasGeneral += e.notas[m, p];
-                    sumaAsistencias += e.asistencias[m, p];
-                }
-            }
-
-            e.promedioGeneral = sumaNotasGeneral / totalNotas;
-            int maximoAsistenciasPosibles = e.numMaterias * EVALUACIONES * 10;
-            e.porcentajeAsistencia = ((float)sumaAsistencias / maximoAsistenciasPosibles) * 100.0f;
-
-            if (e.promedioGeneral >= 6.0f && e.porcentajeAsistencia >= 75.0f)
-            {
-                e.aprobadoFinal = true;
-            }
-            else
-            {
-                e.aprobadoFinal = false;
-            }
+            float sN = 0; int sA = 0, tN = numMaterias[i] * EVALUACIONES;
+            for (int m = 0; m < numMaterias[i]; m++) for (int p = 0; p < EVALUACIONES; p++) { sN += notas[i, m, p]; sA += asistencias[i, m, p]; }
+            promedioGeneral[i] = sN / tN; porcentajeAsistencia[i] = ((float)sA / (tN * 10)) * 100f;
+            aprobadoFinal[i] = (promedioGeneral[i] >= 6.0f && porcentajeAsistencia[i] >= 75.0f);
         }
 
-        static int BuscarPorCarnet(Estudiante[] lista, int total, string carnet)
+        static int BuscarPorCarnet(string c)
         {
-            for (int i = 0; i < total; i++)
-            {
-                if (lista[i].activo && lista[i].carnet == carnet)
-                {
-                    return i;
-                }
-            }
-            return -1;
+            for (int i = 0; i < total; i++) if (activo[i] && carnet[i] == c) return i; return -1;
         }
 
-        static int ContarAlumnosPorCarrera(Estudiante[] lista, int total, string carrera)
+        static int ContarAlumnosPorCarrera(string c)
         {
-            int contador = 0;
-            for (int i = 0; i < total; i++)
-            {
-                if (lista[i].activo && lista[i].carrera == carrera)
-                {
-                    contador++;
-                }
-            }
-            return contador;
+            int ctd = 0; for (int i = 0; i < total; i++) if (activo[i] && carrera[i] == c) ctd++; return ctd;
         }
 
         static string SeleccionarFacultad()
         {
+            string[] f = { "INGENIERIA Y ARQUITECTURA", "CIENCIAS DE LA SALUD", "CIENCIAS EMPRESARIALES", "CIENCIAS Y HUMANIDADES" };
             Console.WriteLine("\n--- SELECCION DE FACULTAD ---");
-            Console.WriteLine("1. Ingenieria y Arquitectura");
-            Console.WriteLine("2. Ciencias de la Salud");
-            Console.WriteLine("3. Ciencias Empresariales");
-            Console.WriteLine("4. Ciencias y Humanidades");
-
-            int op = LeerInt("Seleccione la Facultad (1-4): ", 1, 4);
-
-            if (op == 1) return "INGENIERIA Y ARQUITECTURA";
-            if (op == 2) return "CIENCIAS DE LA SALUD";
-            if (op == 3) return "CIENCIAS EMPRESARIALES";
-            return "CIENCIAS Y HUMANIDADES";
+            for (int i = 0; i < f.Length; i++) Console.WriteLine($"{i + 1}. {f[i]}");
+            return f[LeerInt("Seleccione el indice de una Facultad: ", 1, 4) - 1];
         }
 
-        static string SeleccionarCarrera(string facultad)
+        static string SeleccionarCarrera(string fac)
         {
-            Console.WriteLine($"\n--- SELECCION DE CARRERA ({facultad}) ---");
-            if (facultad == "INGENIERIA Y ARQUITECTURA")
+            Console.WriteLine($"\n--- SELECCION DE CARRERA ({fac}) ---");
+            string[] c = fac == "INGENIERIA Y ARQUITECTURA" ? new string[] { "INGENIERIA QUIMICA", "INGENIERIA MECANICA", "INGENIERIA EN DESARROLLO DE SOFTWARE", "INGENIERIA EN TELECOMUNICACIONES Y REDES", "ARQUITECTURA", "INGENIERIA CIVIL", "INGENIERIA EN SISTEMAS INFORMATICOS", "INGENIERIA AGRONOMICA", "INGENIERIA INDUSTRIAL", "INGENIERIA ELECTRICA" } :
+                         fac == "CIENCIAS DE LA SALUD" ? new string[] { "DOCTORADO EN MEDICINA", "LICENCIATURA EN ENFERMERIA", "TECNICO EN ENFERMERIA", "LICENCIATURA EN NUTRICION Y DIETETICA", "LICENCIATURA EN QUIMICA Y FARMACIA" } :
+                         fac == "CIENCIAS EMPRESARIALES" ? new string[] { "LICENCIATURA EN ADMINISTRACION DE EMPRESAS", "LICENCIATURA EN CONTADURIA PUBLICA", "LICENCIATURA EN MERCADEO Y NEGOCIOS INTERNACIONALES", "LICENCIATURA EN GESTION DE NEGOCIOS DIGITALES", "LICENCIATURA EN RELACIONES INTERNACIONALES Y COMERCIO EXTERIOR", "LICENCIATURA EN GASTRONOMIA Y HOSTELERIA" } :
+                         new string[] { "LICENCIATURA EN DISENO GRAFICO PUBLICITARIO", "LICENCIATURA EN CIENCIAS JURIDICAS", "LICENCIATURA EN PERIODISMO Y COMUNICACION AUDIOVISUAL", "LICENCIATURA EN IDIOMA INGLES", "LICENCIATURA EN CIENCIAS RELIGIOSAS" };
+
+            for (int i = 0; i < c.Length; i++) Console.WriteLine($"{i + 1}. {c[i]}");
+            return c[LeerInt("Seleccione el indice de una Carrera: ", 1, c.Length) - 1];
+        }
+
+        static void RegistrarEstudiante()
+        {
+            if (total >= MAX_ESTUDIANTES) { Console.WriteLine("Error: Limite global alcanzado."); return; }
+            Console.WriteLine("--- REGISTRO DE ESTUDIANTE ---");
+
+            string fac = SeleccionarFacultad(), car = SeleccionarCarrera(fac);
+            if (ContarAlumnosPorCarrera(car) >= MAX_ESTUDIANTES_CARRERA) { Console.WriteLine("Error: Cupo lleno en esta carrera."); return; }
+
+            Console.WriteLine("\n--- DATOS ---");
+            string carTemp = LeerCarnet("Carnet: ");
+            if (BuscarPorCarnet(carTemp) != -1) { Console.WriteLine("Error: El carnet ya existe en el sistema."); return; }
+
+            int i = total; carnet[i] = carTemp; facultad[i] = fac; carrera[i] = car;
+            nombre[i] = LeerNombre("Nombre Completo: "); edad[i] = LeerInt("Edad (17 - 80): ", 17, 80);
+            while (true)
             {
-                Console.WriteLine("1. Ingenieria en Desarrollo de Software");
-                Console.WriteLine("2. Ingenieria en Sistemas Informaticos");
-                Console.WriteLine("3. Ingenieria Industrial");
-                Console.WriteLine("4. Arquitectura");
-                int op = LeerInt("Seleccione la Carrera (1-4): ", 1, 4);
-                if (op == 1) return "INGENIERIA EN DESARROLLO DE SOFTWARE";
-                if (op == 2) return "INGENIERIA EN SISTEMAS INFORMATICOS";
-                if (op == 3) return "INGENIERIA INDUSTRIAL";
-                return "ARQUITECTURA";
+                Console.Write("Genero (M/F): "); genero[i] = Console.ReadLine()!.ToUpper().PadRight(1)[0];
+                if (genero[i] == 'M' || genero[i] == 'F') break;
+                Console.WriteLine("Error: M o F.");
             }
-            else if (facultad == "CIENCIAS DE LA SALUD")
+
+            numMaterias[i] = LeerInt("\nMaterias a inscribir (3 - 4): ", 3, 4);
+            for (int m = 0; m < numMaterias[i]; m++)
             {
-                Console.WriteLine("1. Doctorado en Medicina");
-                Console.WriteLine("2. Licenciatura en Enfermeria");
-                int op = LeerInt("Seleccione la Carrera (1-2): ", 1, 2);
-                if (op == 1) return "DOCTORADO EN MEDICINA";
-                return "LICENCIATURA EN ENFERMERIA";
+                materias[i, m] = LeerAlfanumerico($"  Materia {m + 1}: ");
+                for (int p = 0; p < EVALUACIONES; p++) { notas[i, m, p] = LeerFloat($"    Nota Periodo{p + 1} (0-10): ", 0, 10); asistencias[i, m, p] = LeerInt($"    Asistencia Periodo{p + 1} (0-10): ", 0, 10); }
             }
-            else if (facultad == "CIENCIAS EMPRESARIALES")
+            activo[i] = true; CalcularMetricasEstudiante(i); total++; Console.WriteLine("\nEstudiante registrado exitosamente.");
+        }
+
+        static void MostrarEstudiante(int i)
+        {
+            Console.WriteLine($"\n--------------------------------------------------\n CARNET: {carnet[i],-12} " +
+                $"| NOMBRE: {nombre[i]}\n EDAD: {edad[i],-14} | GENERO: {genero[i]}" +
+                $"\n FACULTAD: {facultad[i]}\n CARRERA: {carrera[i]}\n PROMEDIO: {promedioGeneral[i]:F2} " +
+                $"| ASISTENCIA: {porcentajeAsistencia[i]:F2}%\n ESTADO: {(aprobadoFinal[i] ? "APROBADO" : (promedioGeneral[i] >= 6f ? "REPROBADO (Asistencia)" : "REPROBADO (Notas)"))}" +
+                $"\n DETALLE:");
+            for (int m = 0; m < numMaterias[i]; m++)
             {
-                Console.WriteLine("1. Licenciatura en Administracion de Empresas");
-                Console.WriteLine("2. Licenciatura en Contaduria Publica");
-                Console.WriteLine("3. Licenciatura en Mercadeo");
-                int op = LeerInt("Seleccione la Carrera (1-3): ", 1, 3);
-                if (op == 1) return "ADMINISTRACION DE EMPRESAS";
-                if (op == 2) return "CONTADURIA PUBLICA";
-                return "MERCADEO";
-            }
-            else
-            {
-                Console.WriteLine("1. Licenciatura en Ciencias de la Educacion");
-                Console.WriteLine("2. Licenciatura en Diseno Grafico");
-                Console.WriteLine("3. Licenciatura en Idioma Ingles");
-                int op = LeerInt("Seleccione la Carrera (1-3): ", 1, 3);
-                if (op == 1) return "CIENCIAS DE LA EDUCACION";
-                if (op == 2) return "DISENO GRAFICO";
-                return "IDIOMA INGLES";
+                int sA = 0; Console.Write($"  * {materias[i, m],-20} -> Notas: [");
+                for (int p = 0; p < EVALUACIONES; p++) { Console.Write($"{notas[i, m, p]:F1}" + (p < 2 ? ", " : "")); sA += asistencias[i, m, p]; }
+                Console.WriteLine($"] | Asistencia: {sA}/30");
             }
         }
 
-        static void RegistrarEstudiante(ref Estudiante[] lista, ref int total)
+        static void MostrarTodosEstudiantes()
         {
-            if (total >= MAX_ESTUDIANTES)
-            {
-                Console.WriteLine("Error: Limite global de estudiantes alcanzado.");
-                return;
-            }
-
-            Console.WriteLine("--- REGISTRO DE ESTUDIANTE (Ciclo IV) ---");
-
-            string facultadTemp = SeleccionarFacultad();
-            string carreraTemp = SeleccionarCarrera(facultadTemp);
-
-            if (ContarAlumnosPorCarrera(lista, total, carreraTemp) >= MAX_ESTUDIANTES_CARRERA)
-            {
-                Console.WriteLine($"\nError: Limite de estudiantes (50) para {carreraTemp} alcanzado.");
-                return;
-            }
-
-            Estudiante e = new Estudiante();
-            e.facultad = facultadTemp;
-            e.carrera = carreraTemp;
-            e.materias = new string[MAX_MATERIAS];
-            e.notas = new float[MAX_MATERIAS, EVALUACIONES];
-            e.asistencias = new int[MAX_MATERIAS, EVALUACIONES];
-
-            Console.WriteLine("\n--- DATOS PERSONALES ---");
-            e.carnet = LeerCadena("Carnet: ");
-            if (BuscarPorCarnet(lista, total, e.carnet) != -1)
-            {
-                Console.WriteLine("Error: El carnet ya se encuentra registrado.");
-                return;
-            }
-
-            e.nombre = LeerNombre("Nombre Completo: ");
-            e.edad = LeerInt("Edad (17 - 80): ", 17, 80);
-
-            do
-            {
-                Console.Write("Genero (M/F): ");
-                string g = Console.ReadLine()!.ToUpper();
-                e.genero = g.Length > 0 ? g[0] : ' ';
-                if (e.genero != 'M' && e.genero != 'F') Console.WriteLine("Error: Solo se admite M o F.");
-            } while (e.genero != 'M' && e.genero != 'F');
-
-            Console.WriteLine("\n--- DATOS ACADEMICOS ---");
-            e.numMaterias = LeerInt("Numero de materias a inscribir (3 - 4): ", 3, 4);
-
-            for (int m = 0; m < e.numMaterias; m++)
-            {
-                e.materias[m] = LeerCadena($"  Nombre Materia {m + 1}: ");
-
-                for (int p = 0; p < EVALUACIONES; p++)
-                {
-                    e.notas[m, p] = LeerFloat($"    Nota Periodo {p + 1} (0.0 - 10.0): ", 0.0f, 10.0f);
-                    e.asistencias[m, p] = LeerInt($"    Asistencias Periodo {p + 1} (0 - 10): ", 0, 10);
-                }
-            }
-
-            e.activo = true;
-            CalcularMetricasEstudiante(ref e);
-
-            lista[total] = e;
-            total++;
-            Console.WriteLine("\nEstudiante registrado exitosamente.");
+            if (total == 0) { Console.WriteLine("No hay estudiantes registrados en el sistema."); return; }
+            Console.WriteLine("                         LISTADO GENERAL DE ESTUDIANTES " +
+                "\n=====================================================================================" +
+                "\nCARNET     | NOMBRE               | CARRERA                        | ESTADO" +
+                "\n-------------------------------------------------------------------------------------");
+            for (int i = 0; i < total; i++) 
+                if (activo[i]) Console.WriteLine($"{carnet[i],-10} | {(nombre[i].Length > 17 ? nombre[i].Substring(0, 17) + "..." : nombre[i]),-20} | {(carrera[i].Length > 27 ? carrera[i].Substring(0, 27) + "..." : carrera[i]),-30} | {(aprobadoFinal[i] ? "APROBADO" : "REPROBADO"),-15}");
         }
 
-        static void MostrarEstudiante(Estudiante e)
+        static void ModificarEstudiante()
         {
-            Console.WriteLine("\n --------------------------------------------------");
-            Console.WriteLine($" CARNET: {e.carnet,-12} | NOMBRE: {e.nombre}");
-            Console.WriteLine($" EDAD: {e.edad,-14} | GENERO: {e.genero}");
-            Console.WriteLine($" FACULTAD: {e.facultad}");
-            Console.WriteLine($" CARRERA: {e.carrera}");
-            Console.WriteLine($" PROMEDIO GENERAL : {e.promedioGeneral:F2}");
-            Console.WriteLine($" ASISTENCIA TOTAL : {e.porcentajeAsistencia:F2}%");
-
-            Console.Write(" ESTADO FINAL     : ");
-            if (e.aprobadoFinal)
-                Console.WriteLine("APROBADO");
-            else if (e.promedioGeneral >= 6.0f)
-                Console.WriteLine("REPROBADO (Fallo por Asistencia)");
-            else
-                Console.WriteLine("REPROBADO (Fallo por Notas)");
-
-            Console.WriteLine(" DETALLE POR MATERIAS:");
-            for (int m = 0; m < e.numMaterias; m++)
-            {
-                Console.Write($"  * {e.materias[m],-20} -> Notas: [");
-                for (int p = 0; p < EVALUACIONES; p++)
-                {
-                    Console.Write($"{e.notas[m, p]:F1}" + (p < 2 ? ", " : ""));
-                }
-                int sumA = 0;
-                for (int p = 0; p < EVALUACIONES; p++) sumA += e.asistencias[m, p];
-                Console.WriteLine($"] | Asist: {sumA}/30");
-            }
-            Console.WriteLine(" --------------------------------------------------");
+            int i = BuscarPorCarnet(LeerCarnet("Ingrese carnet a modificar: "));
+            if (i == -1) { Console.WriteLine("Error: Estudiante no encontrado en el sistema."); return; }
+            for (int m = 0; m < numMaterias[i]; m++) { Console.WriteLine($"Materia: {materias[i, m]}"); 
+                for (int p = 0; p < EVALUACIONES; p++) { notas[i, m, p] = LeerFloat($"  Nota Periodo{p + 1}: ", 0, 10); asistencias[i, m, p] = LeerInt($"  Asistencia Periodo{p + 1}: ", 0, 10); } }
+            CalcularMetricasEstudiante(i); Console.WriteLine("Actualizado correctamente.");
         }
 
-        static void MostrarTodosEstudiantes(Estudiante[] lista, int total)
+        static void EliminarEstudiante()
         {
-            if (total == 0)
-            {
-                Console.WriteLine("No hay estudiantes registrados actualmente.");
-                return;
-            }
-
-            Console.WriteLine("=====================================================================================");
-            Console.WriteLine("                        [ LISTADO GENERAL DE ESTUDIANTES ]                           ");
-            Console.WriteLine("=====================================================================================");
-            Console.WriteLine($"{"CARNET",-10} | {"NOMBRE",-20} | {"CARRERA",-30} | {"ESTADO",-15}");
-            Console.WriteLine("-------------------------------------------------------------------------------------");
-
-            for (int i = 0; i < total; i++)
-            {
-                if (lista[i].activo)
-                {
-                    string estado = lista[i].aprobadoFinal ? "APROBADO" : "REPROBADO";
-                    string cNombre = lista[i].nombre.Length > 20 ? lista[i].nombre.Substring(0, 17) + "..." : lista[i].nombre;
-                    string cCarrera = lista[i].carrera.Length > 30 ? lista[i].carrera.Substring(0, 27) + "..." : lista[i].carrera;
-
-                    Console.WriteLine($"{lista[i].carnet,-10} | {cNombre,-20} | {cCarrera,-30} | {estado,-15}");
-                }
-            }
-            Console.WriteLine("=====================================================================================");
-        }
-
-        static void ModificarEstudiante(ref Estudiante[] lista, int total)
-        {
-            string carnet = LeerCadena("Ingrese el carnet del estudiante a modificar: ");
-            int idx = BuscarPorCarnet(lista, total, carnet);
-
-            if (idx == -1)
-            {
-                Console.WriteLine("Estudiante no encontrado.");
-                return;
-            }
-
-            Console.WriteLine($"\nModificando notas y asistencia para: {lista[idx].nombre}");
-            for (int m = 0; m < lista[idx].numMaterias; m++)
-            {
-                Console.WriteLine($"Materia: {lista[idx].materias[m]}");
-                for (int p = 0; p < EVALUACIONES; p++)
-                {
-                    lista[idx].notas[m, p] = LeerFloat($"  Nueva Nota Periodo {p + 1} (0.0 - 10.0): ", 0.0f, 10.0f);
-                    lista[idx].asistencias[m, p] = LeerInt($"  Nuevas Asistencias P{p + 1} (0 - 10): ", 0, 10);
-                }
-            }
-
-            CalcularMetricasEstudiante(ref lista[idx]);
-            Console.WriteLine("\nNotas y asistencias actualizadas con exito.");
-        }
-
-        static void EliminarEstudiante(ref Estudiante[] lista, ref int total)
-        {
-            string carnet = LeerCadena("Ingrese carnet a eliminar: ");
-            int idx = BuscarPorCarnet(lista, total, carnet);
-
-            if (idx == -1)
-            {
-                Console.WriteLine("Estudiante no encontrado.");
-                return;
-            }
-
+            int idx = BuscarPorCarnet(LeerCarnet("Ingrese carnet a eliminar: "));
+            if (idx == -1) { Console.WriteLine("Error: Estudiante no encontrado en el sistema."); return; }
             for (int i = idx; i < total - 1; i++)
             {
-                lista[i] = lista[i + 1];
+                activo[i] = activo[i + 1]; carnet[i] = carnet[i + 1]; nombre[i] = nombre[i + 1]; edad[i] = edad[i + 1]; genero[i] = genero[i + 1]; facultad[i] = facultad[i + 1]; carrera[i] = carrera[i + 1]; numMaterias[i] = numMaterias[i + 1]; promedioGeneral[i] = promedioGeneral[i + 1]; porcentajeAsistencia[i] = porcentajeAsistencia[i + 1]; aprobadoFinal[i] = aprobadoFinal[i + 1];
+                for (int m = 0; m < MAX_MATERIAS; m++) { materias[i, m] = materias[i + 1, m]; 
+                    for (int p = 0; p < EVALUACIONES; p++) { notas[i, m, p] = notas[i + 1, m, p]; asistencias[i, m, p] = asistencias[i + 1, m, p]; } }
             }
-            lista[total - 1].activo = false;
-            total--;
-            Console.WriteLine("Estudiante eliminado correctamente.");
+            activo[--total] = false; Console.WriteLine("Estudiante eliminado correctamente.");
         }
 
-        static void OrdenarRanking(ref Estudiante[] copia, int total)
+        static void GenerarReportes()
         {
-            for (int i = 0; i < total - 1; i++)
+            if (total == 0) { Console.WriteLine("No hay datos registrados para generar reportes."); return; }
+
+            int[] rank = new int[total]; for (int i = 0; i < total; i++) rank[i] = i;
+            for (int i = 0; i < total - 1; i++) for (int j = 0; j < total - i - 1; j++)
             {
-                for (int j = 0; j < total - i - 1; j++)
-                {
-                    bool cambiar = false;
-
-                    if (copia[j].promedioGeneral < copia[j + 1].promedioGeneral)
-                    {
-                        cambiar = true;
-                    }
-                    else if (copia[j].promedioGeneral == copia[j + 1].promedioGeneral)
-                    {
-                        if (copia[j].porcentajeAsistencia < copia[j + 1].porcentajeAsistencia)
-                        {
-                            cambiar = true;
-                        }
-                    }
-
-                    if (cambiar)
-                    {
-                        Estudiante temp = copia[j];
-                        copia[j] = copia[j + 1];
-                        copia[j + 1] = temp;
-                    }
-                }
-            }
-        }
-
-        static void GenerarReportes(Estudiante[] lista, int total)
-        {
-            if (total == 0)
-            {
-                Console.WriteLine("No hay estudiantes registrados en el sistema para hacer reportes.");
-                return;
+                int a = rank[j], b = rank[j + 1];
+                if (promedioGeneral[a] < promedioGeneral[b] || (promedioGeneral[a] == promedioGeneral[b] && porcentajeAsistencia[a] < porcentajeAsistencia[b])) { rank[j] = b; rank[j + 1] = a; }
             }
 
-            Estudiante[] copia = new Estudiante[total];
-            for (int i = 0; i < total; i++) copia[i] = lista[i];
-            OrdenarRanking(ref copia, total);
-
-            GenerarBloqueReporte(copia, total, "UNIVERSIDAD", "UNICAES");
-
-            string[] facultades = new string[total];
-            int numFacultades = 0;
-
+            GenerarBloqueReporte(rank, "UNIVERSIDAD", "UNICAES");
+            string[] facs = new string[total], cars = new string[total]; int nF = 0, nC = 0;
             for (int i = 0; i < total; i++)
             {
-                bool existe = false;
-                for (int j = 0; j < numFacultades; j++)
+                bool eF = false, eC = false;
+                for (int j = 0; j < nF; j++) if (facs[j] == facultad[i]) eF = true;
+                for (int j = 0; j < nC; j++) if (cars[j] == carrera[i]) eC = true;
+                if (!eF) facs[nF++] = facultad[i]; if (!eC) cars[nC++] = carrera[i];
+            }
+            for (int i = 0; i < nF; i++) GenerarBloqueReporte(rank, "FACULTAD", facs[i]);
+            for (int i = 0; i < nC; i++) GenerarBloqueReporte(rank, "CARRERA", cars[i]);
+        }
+
+        static void GenerarBloqueReporte(int[] rank, string amb, string val)
+        {
+            int n = 0, h = 0, m = 0, ap = 0, rN = 0, rA = 0; float sN = 0, nA = -1f, nB = 11f; int mej = -1, peo = -1;
+            for (int r = 0; r < total; r++)
+            {
+                int i = rank[r];
+                if (amb == "UNIVERSIDAD" || (amb == "FACULTAD" && facultad[i] == val) || (amb == "CARRERA" && carrera[i] == val))
                 {
-                    if (facultades[j] == copia[i].facultad) existe = true;
-                }
-                if (!existe)
-                {
-                    facultades[numFacultades] = copia[i].facultad;
-                    numFacultades++;
+                    n++; sN += promedioGeneral[i]; if (genero[i] == 'M') h++; else m++;
+                    if (aprobadoFinal[i]) ap++; else if (promedioGeneral[i] >= 6f) rA++; else rN++;
+                    if (promedioGeneral[i] > nA) nA = promedioGeneral[i]; if (promedioGeneral[i] < nB) nB = promedioGeneral[i];
+                    if (mej == -1) mej = i; peo = i;
                 }
             }
-
-            for (int f = 0; f < numFacultades; f++)
+            if (n == 0) return;
+            string saltoLinea = amb == "UNIVERSIDAD" ? "" : "\n";
+            Console.WriteLine($"{saltoLinea} REPORTE DE {amb}: {val} \n=======================================================" +
+                $"\n  [1] POBLACION: {n} (Hombres: {h} | Mujeres: {m})\n  [2] NOTAS: Promedio Global: {(sN / n):F2} | Max: {nA:F2} | Min: {nB:F2}" +
+                $"\n  [3] APROBADOS: {ap} ({(ap * 100f / n):F2}%) | REPROBADOS: {rN + rA} (Por notas: {rN}, Por Asist: {rA})" +
+                $"\n  [4] MEJOR: {nombre[mej]} ({promedioGeneral[mej]:F2}) | PEOR: {nombre[peo]} ({promedioGeneral[peo]:F2})\n  [5] TOP 3 ACADEMICO:");
+            for (int r = 0, top = 0; r < total && top < 3; r++)
             {
-                GenerarBloqueReporte(copia, total, "FACULTAD", facultades[f]);
+                int i = rank[r];
+                if (amb == "UNIVERSIDAD" || (amb == "FACULTAD" && facultad[i] == val) || (amb == "CARRERA" && carrera[i] == val)) Console.WriteLine($"      {++top}. {nombre[i],-22} | Prom: {promedioGeneral[i]:F2} | Asist: {porcentajeAsistencia[i]:F2}%");
             }
-
-            string[] carreras = new string[total];
-            int numCarreras = 0;
-
-            for (int i = 0; i < total; i++)
+            if (amb == "CARRERA")
             {
-                bool existe = false;
-                for (int j = 0; j < numCarreras; j++)
+                Console.WriteLine("  [6] RANKING COMPLETO DE CARRERA:");
+                for (int r = 0, rk = 1; r < total; r++)
                 {
-                    if (carreras[j] == copia[i].carrera) existe = true;
+                    int i = rank[r];
+                    if (carrera[i] == val) Console.WriteLine($"      {rk++}. {nombre[i],-22} | Prom: {promedioGeneral[i]:F2}");
                 }
-                if (!existe)
-                {
-                    carreras[numCarreras] = copia[i].carrera;
-                    numCarreras++;
-                }
-            }
-
-            for (int c = 0; c < numCarreras; c++)
-            {
-                GenerarBloqueReporte(copia, total, "CARRERA", carreras[c]);
             }
         }
 
-        static void GenerarBloqueReporte(Estudiante[] copia, int total, string ambito, string valorAmbito)
+        static void InsertarPrueba(string car, string nom, int ed, char g, string fac, string ca, float n, int a)
         {
-            int count = 0, hombres = 0, mujeres = 0;
-            int aprobados = 0, reprobadosNotas = 0, reprobadosAsist = 0;
-            float sumaNotas = 0, notaAlta = -1f, notaBaja = 11f;
-
-            Estudiante mejor = new Estudiante();
-            Estudiante peor = new Estudiante();
-            bool primero = true;
-
-            for (int i = 0; i < total; i++)
-            {
-                bool aplicar = false;
-                if (ambito == "UNIVERSIDAD") aplicar = true;
-                else if (ambito == "FACULTAD" && copia[i].facultad == valorAmbito) aplicar = true;
-                else if (ambito == "CARRERA" && copia[i].carrera == valorAmbito) aplicar = true;
-
-                if (aplicar)
-                {
-                    count++;
-                    sumaNotas += copia[i].promedioGeneral;
-
-                    if (copia[i].genero == 'M') hombres++;
-                    else if (copia[i].genero == 'F') mujeres++;
-
-                    if (copia[i].aprobadoFinal) aprobados++;
-                    else
-                    {
-                        if (copia[i].promedioGeneral >= 6.0f && copia[i].porcentajeAsistencia < 75.0f)
-                            reprobadosAsist++;
-                        else
-                            reprobadosNotas++;
-                    }
-
-                    if (copia[i].promedioGeneral > notaAlta) notaAlta = copia[i].promedioGeneral;
-                    if (copia[i].promedioGeneral < notaBaja) notaBaja = copia[i].promedioGeneral;
-
-                    if (primero) { mejor = copia[i]; primero = false; }
-                    peor = copia[i];
-                }
-            }
-
-            if (count == 0) return;
-
-            Console.WriteLine("=======================================================");
-            Console.WriteLine($" [ REPORTE DE {ambito}: {valorAmbito} ]");
-            Console.WriteLine("=======================================================");
-
-            Console.WriteLine("\n  [1] ESTADISTICAS POBLACIONALES");
-            Console.WriteLine($"      Total de Alumnos     : {count}");
-            Console.WriteLine($"      > Hombres            : {hombres}");
-            Console.WriteLine($"      > Mujeres            : {mujeres}");
-
-            Console.WriteLine("\n  [2] RENDIMIENTO ACADEMICO GENERAL");
-            Console.WriteLine($"      Promedio Global      : {(sumaNotas / count):F2}");
-            Console.WriteLine($"      Nota Mas Alta        : {notaAlta:F2}");
-            Console.WriteLine($"      Nota Mas Baja        : {notaBaja:F2}");
-
-            int totalReprobados = reprobadosNotas + reprobadosAsist;
-            Console.WriteLine("\n  [3] INDICE DE APROBACION Y REPROBACION");
-            Console.WriteLine($"      Aprobados            : {aprobados} ({(aprobados * 100.0f / count):F2}%)");
-            Console.WriteLine($"      Reprobados Totales   : {totalReprobados} ({(totalReprobados * 100.0f / count):F2}%)");
-            Console.WriteLine($"        - Por malas Notas  : {reprobadosNotas}");
-            Console.WriteLine($"        - Por inasistencia : {reprobadosAsist}");
-
-            Console.WriteLine("\n  [4] ESTUDIANTES DESTACADOS Y EN RIESGO");
-            Console.WriteLine($"      MEJOR : {mejor.nombre,-20} | Prom: {mejor.promedioGeneral:F2} | Asist: {mejor.porcentajeAsistencia:F2}%");
-            Console.WriteLine($"      PEOR  : {peor.nombre,-20} | Prom: {peor.promedioGeneral:F2} | Asist: {peor.porcentajeAsistencia:F2}%");
-
-            Console.WriteLine("\n  [5] TOP 3 ACADEMICO");
-            int mostrados = 0;
-            for (int i = 0; i < total && mostrados < 3; i++)
-            {
-                bool aplicar = false;
-                if (ambito == "UNIVERSIDAD") aplicar = true;
-                else if (ambito == "FACULTAD" && copia[i].facultad == valorAmbito) aplicar = true;
-                else if (ambito == "CARRERA" && copia[i].carrera == valorAmbito) aplicar = true;
-
-                if (aplicar)
-                {
-                    Console.WriteLine($"      {mostrados + 1}. {copia[i].nombre,-22} | Prom: {copia[i].promedioGeneral:F2} | Asist: {copia[i].porcentajeAsistencia:F2}%");
-                    mostrados++;
-                }
-            }
-
-            if (ambito == "CARRERA")
-            {
-                Console.WriteLine($"\n  [6] RANKING COMPLETO DE CARRERA");
-                int rank = 1;
-                for (int i = 0; i < total; i++)
-                {
-                    if (copia[i].carrera == valorAmbito)
-                    {
-                        Console.WriteLine($"      {rank}. {copia[i].nombre,-22} | Prom: {copia[i].promedioGeneral:F2} | Asist: {copia[i].porcentajeAsistencia:F2}%");
-                        rank++;
-                    }
-                }
-            }
-            Console.WriteLine("=======================================================\n");
+            int i = total; activo[i] = true; carnet[i] = car; nombre[i] = nom; edad[i] = ed; genero[i] = g; facultad[i] = fac; carrera[i] = ca; numMaterias[i] = 3;
+            materias[i, 0] = "PROG I"; materias[i, 1] = "BDD"; materias[i, 2] = "MATE I";
+            for (int m = 0; m < 3; m++) for (int p = 0; p < 3; p++) { notas[i, m, p] = n; asistencias[i, m, p] = a; }
+            CalcularMetricasEstudiante(i); total++;
         }
 
-        static void CargarDatosPrueba(ref Estudiante[] lista, ref int total)
+        static void CargarDatosPrueba()
         {
-            lista[0].activo = true;
-            lista[0].carnet = "2024001";
-            lista[0].nombre = "CARLOS PEREZ";
-            lista[0].edad = 21;
-            lista[0].genero = 'M';
-            lista[0].facultad = "INGENIERIA Y ARQUITECTURA";
-            lista[0].carrera = "INGENIERIA EN DESARROLLO DE SOFTWARE";
-            lista[0].numMaterias = 3;
-            lista[0].materias[0] = "PROGRAMACION I";
-            lista[0].materias[1] = "BASE DE DATOS";
-            lista[0].materias[2] = "MATEMATICA I";
-            for (int m = 0; m < 3; m++)
-            {
-                for (int p = 0; p < 3; p++)
-                {
-                    lista[0].notas[m, p] = 8.5f;
-                    lista[0].asistencias[m, p] = 9;
-                }
-            }
-            CalcularMetricasEstudiante(ref lista[0]);
-
-            lista[1].activo = true;
-            lista[1].carnet = "2024002";
-            lista[1].nombre = "MARIA RODRIGUEZ";
-            lista[1].edad = 20;
-            lista[1].genero = 'F';
-            lista[1].facultad = "INGENIERIA Y ARQUITECTURA";
-            lista[1].carrera = "INGENIERIA EN SISTEMAS INFORMATICOS";
-            lista[1].numMaterias = 3;
-            lista[1].materias[0] = "PROGRAMACION I";
-            lista[1].materias[1] = "BASE DE DATOS";
-            lista[1].materias[2] = "MATEMATICA I";
-            for (int m = 0; m < 3; m++)
-            {
-                for (int p = 0; p < 3; p++)
-                {
-                    lista[1].notas[m, p] = 8.5f;
-                    lista[1].asistencias[m, p] = 2;
-                }
-            }
-            CalcularMetricasEstudiante(ref lista[1]);
-
-            lista[2].activo = true;
-            lista[2].carnet = "2024003";
-            lista[2].nombre = "JUAN GOMEZ";
-            lista[2].edad = 22;
-            lista[2].genero = 'M';
-            lista[2].facultad = "CIENCIAS DE LA SALUD";
-            lista[2].carrera = "DOCTORADO EN MEDICINA";
-            lista[2].numMaterias = 3;
-            lista[2].materias[0] = "ANATOMIA";
-            lista[2].materias[1] = "BIOLOGIA";
-            lista[2].materias[2] = "QUIMICA";
-            for (int m = 0; m < 3; m++)
-            {
-                for (int p = 0; p < 3; p++)
-                {
-                    lista[2].notas[m, p] = 7.0f;
-                    lista[2].asistencias[m, p] = 8;
-                }
-            }
-            CalcularMetricasEstudiante(ref lista[2]);
-
-            total = 3;
+            InsertarPrueba("2024001", "CARLOS PEREZ", 21, 'M', "INGENIERIA Y ARQUITECTURA", "INGENIERIA EN DESARROLLO DE SOFTWARE", 8.5f, 9);
+            InsertarPrueba("2024002", "MARIA RODRIGUEZ", 20, 'F', "INGENIERIA Y ARQUITECTURA", "INGENIERIA EN SISTEMAS INFORMATICOS", 8.5f, 2);
+            InsertarPrueba("2024003", "JUAN GOMEZ", 22, 'M', "CIENCIAS DE LA SALUD", "DOCTORADO EN MEDICINA", 7.0f, 8);
         }
     }
 }
